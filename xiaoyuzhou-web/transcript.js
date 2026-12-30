@@ -11,8 +11,8 @@ import {
 import {
   APP_UA,
   REQUEST_TIMEOUT_SEC,
-  requestXiaoyuzhouApi,
-  requireCredentials,
+  XIAOYUZHOU_WEB_ORIGIN,
+  requestXiaoyuzhouApiWithBrowser,
   resolveEpisodeId
 } from "./shared.js";
 const MUSIC_CUE_RE = /^\[(?:music|音乐|bgm|背景音乐)\]$/i;
@@ -142,10 +142,11 @@ cli({
   site: "xiaoyuzhou",
   name: "transcript",
   access: "read",
-  description: "Get Xiaoyuzhou official AI transcript as normalized timestamped JSON segments (requires `opencli xiaoyuzhou login`)",
+  description: "Get Xiaoyuzhou official AI transcript as normalized timestamped JSON segments (uses browser cookies in memory; sign in at xiaoyuzhoufm.com)",
   domain: "www.xiaoyuzhoufm.com",
-  strategy: Strategy.LOCAL,
-  browser: false,
+  strategy: Strategy.COOKIE,
+  browser: true,
+  navigateBefore: false,
   example: "opencli xiaoyuzhou transcript https://www.xiaoyuzhoufm.com/episode/69dd0c98e2c8be31551f6a33 --mode raw -f json",
   args: [
     {
@@ -175,19 +176,18 @@ cli({
     }
   ],
   columns: ["index", "from", "to", "content"],
-  func: async (args) => {
+  func: async (page, args) => {
     const eid = await resolveEpisodeId(String(args.id ?? ""));
     const mode = String(args.mode ?? "raw").trim().toLowerCase();
     if (mode !== "raw" && mode !== "grouped") {
       throw new ArgumentError(`Invalid --mode "${mode}": expected "raw" or "grouped".`);
     }
     const includeMusic = args["include-music"] === true;
-    let credentials = requireCredentials();
-    const epResp = await requestXiaoyuzhouApi("/v1/episode/get", {
+    const refreshUrl = `${XIAOYUZHOU_WEB_ORIGIN}/episode/${eid}`;
+    const epResp = await requestXiaoyuzhouApiWithBrowser(page, "/v1/episode/get", {
       query: { eid },
-      credentials
+      refreshUrl
     });
-    credentials = epResp.credentials;
     const ep = epResp.data;
     if (!ep || typeof ep !== "object") {
       throw new EmptyResultError(`xiaoyuzhou transcript (${eid})`, "Episode was not found.");
@@ -199,10 +199,11 @@ cli({
         "Episode has no transcript mediaId; fall back to audio download + ASR."
       );
     }
-    const trResp = await requestXiaoyuzhouApi("/v1/episode-transcript/get", {
+    const trResp = await requestXiaoyuzhouApiWithBrowser(page, "/v1/episode-transcript/get", {
       method: "POST",
       body: { eid, mediaId },
-      credentials
+      accessToken: epResp.accessToken,
+      refreshUrl
     });
     const trMeta = trResp.data;
     const transcriptUrl = String(trMeta?.transcriptUrl || trMeta?.url || "").trim();

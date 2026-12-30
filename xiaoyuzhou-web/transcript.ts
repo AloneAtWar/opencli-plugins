@@ -1,9 +1,11 @@
 /**
- * Xiaoyuzhou official AI transcript extractor.
+ * Xiaoyuzhou official AI transcript extractor (browser-cookie-only, zero disk tokens).
  *
  * Overrides built-in `opencli xiaoyuzhou transcript`:
  * - Accepts episode URL, xyzfm.link short link, or 24-char eid
- * - Uses Web-SSO / App credentials from `~/.opencli/xiaoyuzhou.json`
+ * - Reads `x-jike-access-token` directly from Chrome cookies via OpenCLI Browser Bridge
+ *   (strictly in memory — never writes `~/.opencli/xiaoyuzhou.json` and never rotates
+ *   refresh tokens outside the browser)
  * - Normalizes millisecond `startMs` items into timestamped cues (`from`/`to`/`content`)
  *   with `track_type: "ai"` so downstream pipelines (e.g. learning-notes) can
  *   ingest directly without custom parsing
@@ -22,8 +24,8 @@ import {
 import {
   APP_UA,
   REQUEST_TIMEOUT_SEC,
-  requestXiaoyuzhouApi,
-  requireCredentials,
+  XIAOYUZHOU_WEB_ORIGIN,
+  requestXiaoyuzhouApiWithBrowser,
   resolveEpisodeId,
 } from './shared.js';
 
@@ -176,10 +178,11 @@ cli({
   name: 'transcript',
   access: 'read',
   description:
-    'Get Xiaoyuzhou official AI transcript as normalized timestamped JSON segments (requires `opencli xiaoyuzhou login`)',
+    'Get Xiaoyuzhou official AI transcript as normalized timestamped JSON segments (uses browser cookies in memory; sign in at xiaoyuzhoufm.com)',
   domain: 'www.xiaoyuzhoufm.com',
-  strategy: Strategy.LOCAL,
-  browser: false,
+  strategy: Strategy.COOKIE,
+  browser: true,
+  navigateBefore: false,
   example: 'opencli xiaoyuzhou transcript https://www.xiaoyuzhoufm.com/episode/69dd0c98e2c8be31551f6a33 --mode raw -f json',
   args: [
     {
@@ -209,20 +212,19 @@ cli({
     },
   ],
   columns: ['index', 'from', 'to', 'content'],
-  func: async (args) => {
+  func: async (page, args) => {
     const eid = await resolveEpisodeId(String(args.id ?? ''));
     const mode = String(args.mode ?? 'raw').trim().toLowerCase();
     if (mode !== 'raw' && mode !== 'grouped') {
       throw new ArgumentError(`Invalid --mode "${mode}": expected "raw" or "grouped".`);
     }
     const includeMusic = args['include-music'] === true;
+    const refreshUrl = `${XIAOYUZHOU_WEB_ORIGIN}/episode/${eid}`;
 
-    let credentials = requireCredentials();
-    const epResp = await requestXiaoyuzhouApi('/v1/episode/get', {
+    const epResp = await requestXiaoyuzhouApiWithBrowser(page, '/v1/episode/get', {
       query: { eid },
-      credentials,
+      refreshUrl,
     });
-    credentials = epResp.credentials;
     const ep = epResp.data;
     if (!ep || typeof ep !== 'object') {
       throw new EmptyResultError(`xiaoyuzhou transcript (${eid})`, 'Episode was not found.');
@@ -236,10 +238,11 @@ cli({
       );
     }
 
-    const trResp = await requestXiaoyuzhouApi('/v1/episode-transcript/get', {
+    const trResp = await requestXiaoyuzhouApiWithBrowser(page, '/v1/episode-transcript/get', {
       method: 'POST',
       body: { eid, mediaId },
-      credentials,
+      accessToken: epResp.accessToken,
+      refreshUrl,
     });
     const trMeta = trResp.data;
     const transcriptUrl = String(trMeta?.transcriptUrl || trMeta?.url || '').trim();

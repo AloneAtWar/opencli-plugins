@@ -11,7 +11,7 @@
     },
     "xiaoyuzhou-web": {
       "path": "xiaoyuzhou-web",
-      "description": "Xiaoyuzhou (小宇宙) public-first SSR & Web-SSO adapter — no-login episode metadata/shownotes/audio download/top-20 comments, plus QR login, official AI transcript, and full pagination",
+      "description": "Xiaoyuzhou (小宇宙) public-first SSR & browser-cookie adapter — no-login episode metadata/shownotes/audio download/top-20 comments, plus in-memory browser-cookie official AI transcript (no local token files)",
       "version": "1.0.0"
     }
   }

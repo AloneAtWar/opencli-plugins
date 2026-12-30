@@ -1,24 +1,19 @@
 import { cli, Strategy } from "@jackwener/opencli/registry";
 import {
   ArgumentError,
-  AuthRequiredError,
   EmptyResultError
 } from "@jackwener/opencli/errors";
 import {
   fetchEpisodePageProps,
-  loadCredentialsOptional,
   normalizeCommentRecord,
-  requestXiaoyuzhouApi,
   resolveEpisodeId
 } from "./shared.js";
-const VALID_ORDERS = /* @__PURE__ */ new Set(["HOT", "TIME", "TIMESTAMP"]);
 const MAX_LIMIT = 200;
-const MAX_PAGES = 20;
 cli({
   site: "xiaoyuzhou",
   name: "comments",
   access: "read",
-  description: "Get Xiaoyuzhou episode comments (top-20 hot comments without login; full pagination & sort orders with `opencli xiaoyuzhou login`)",
+  description: "Get Xiaoyuzhou episode top-20 hot comments (public SSR, no login required)",
   domain: "www.xiaoyuzhoufm.com",
   strategy: Strategy.PUBLIC,
   browser: false,
@@ -35,13 +30,13 @@ cli({
       name: "limit",
       type: "int",
       default: 20,
-      help: `Max number of comments to return (1-${MAX_LIMIT}, default: 20)`
+      help: `Max number of comments to return (public SSR exposes up to 20; 1-${MAX_LIMIT}, default: 20)`
     },
     {
       name: "order",
       type: "string",
       default: "HOT",
-      help: "Sort order: HOT (default), TIME, or TIMESTAMP"
+      help: "Sort order (public SSR supports HOT)"
     }
   ],
   columns: ["rank", "rpid", "author", "likes", "replies", "created_at", "text"],
@@ -52,62 +47,10 @@ cli({
       throw new ArgumentError(`--limit must be an integer between 1 and ${MAX_LIMIT}.`);
     }
     const order = String(args.order ?? "HOT").trim().toUpperCase();
-    if (!VALID_ORDERS.has(order)) {
-      throw new ArgumentError(`Invalid --order "${order}". Expected HOT, TIME, or TIMESTAMP.`);
-    }
-    const creds = loadCredentialsOptional();
-    const needsApi = order !== "HOT" || limit > 20;
-    if (needsApi && creds) {
-      let curCreds = creds;
-      let loadMoreKey = void 0;
-      const collected = [];
-      const seenIds = /* @__PURE__ */ new Set();
-      for (let pageIdx = 0; pageIdx < MAX_PAGES && collected.length < limit; pageIdx += 1) {
-        const body = {
-          owner: { type: "EPISODE", id: eid },
-          order
-        };
-        if (loadMoreKey !== void 0) {
-          body.loadMoreKey = loadMoreKey;
-        }
-        const resp = await requestXiaoyuzhouApi("/v1/comment/list-primary", {
-          method: "POST",
-          body,
-          credentials: curCreds
-        });
-        curCreds = resp.credentials;
-        const items = Array.isArray(resp.data) ? resp.data : [];
-        for (const item of items) {
-          const normalized2 = normalizeCommentRecord(item, collected.length + 1);
-          if (!normalized2) continue;
-          const rpid = String(normalized2.rpid);
-          if (seenIds.has(rpid)) continue;
-          seenIds.add(rpid);
-          collected.push(normalized2);
-          if (collected.length >= limit) break;
-        }
-        const nextKey = resp.raw?.loadMoreKey;
-        if (!nextKey || items.length === 0) break;
-        loadMoreKey = nextKey;
-      }
-      if (collected.length === 0) {
-        throw new EmptyResultError(`xiaoyuzhou comments (${eid})`, "This episode currently has no comments.");
-      }
-      return collected;
-    }
-    if (order !== "HOT" && !creds) {
-      throw new AuthRequiredError(
-        "xiaoyuzhoufm.com",
-        `Sorting comments by ${order} requires Xiaoyuzhou credentials.`,
-        "Run `opencli xiaoyuzhou login` first, or use `--order HOT` for public top-20 comments."
-      );
+    if (order !== "HOT") {
+      throw new ArgumentError(`Unsupported --order "${order}" for public SSR comments. Expected "HOT".`);
     }
     const { comments } = await fetchEpisodePageProps(eid);
-    if (limit > 20 && !creds) {
-      console.error(
-        "Note: Returning top 20 public SSR hot comments. Run `opencli xiaoyuzhou login` to paginate beyond 20 comments."
-      );
-    }
     const normalized = [];
     for (const item of comments) {
       const rec = normalizeCommentRecord(item, normalized.length + 1);

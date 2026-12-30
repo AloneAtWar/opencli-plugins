@@ -2,9 +2,9 @@
   "name": "opencli-plugin-xiaoyuzhou-web",
   "version": "1.0.0",
   "type": "module",
-  "description": "Xiaoyuzhou (小宇宙) public-first & Web-SSO OpenCLI adapter — SSR metadata/shownotes/comments/audio download without login, plus QR login & official AI transcript/pagination when authenticated",
+  "description": "Xiaoyuzhou (小宇宙) public-first & browser-cookie OpenCLI adapter — SSR metadata/shownotes/comments/audio download without login, plus in-memory browser-cookie official AI transcript (zero local token files)",
   "scripts": {
-    "build": "esbuild shared.ts episode.ts transcript.ts download.ts comments.ts podcast.ts podcast-episodes.ts login.ts --outdir=. --format=esm --platform=node"
+    "build": "esbuild shared.ts episode.ts transcript.ts download.ts comments.ts podcast.ts podcast-episodes.ts whoami.ts --outdir=. --format=esm --platform=node"
   },
   "peerDependencies": {
     "@jackwener/opencli": ">=1.0.0"

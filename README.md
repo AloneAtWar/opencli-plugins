@@ -9,7 +9,7 @@ You can install a **single plugin** from this repository without enabling other 
 | Plugin | Commands | Description |
 | --- | --- | --- |
 | `youtube-panel` | `youtube transcript` | Extracts YouTube transcripts directly via InnerTube `get_panel` (`PAmodern_transcript_view`), bypassing `/api/timedtext` HTTP 429 rate limits and browser/PO-token requirements. Drop-in replacement for built-in `opencli youtube transcript`. |
-| `xiaoyuzhou-web` | `xiaoyuzhou episode`, `download`, `comments`, `transcript`, `podcast`, `podcast-episodes`, `login`, `whoami` | Public-first Xiaoyuzhou (小宇宙) adapter via Next.js SSR `__NEXT_DATA__` (no login required for episode metadata, shownotes, audio download, top-20 hot comments, and latest-15 podcast episodes), plus Web-SSO QR `login` to sync `~/.opencli/xiaoyuzhou.json` for official AI transcripts and full pagination. |
+| `xiaoyuzhou-web` | `xiaoyuzhou episode`, `download`, `comments`, `transcript`, `podcast`, `podcast-episodes`, `whoami` | Public-first Xiaoyuzhou (小宇宙) adapter via Next.js SSR `__NEXT_DATA__` (no login or browser required for episode metadata, shownotes, audio download, top-20 hot comments, and latest-15 podcast episodes), plus **in-memory browser-cookie** official AI transcripts (reuses your logged-in `xiaoyuzhoufm.com` browser session directly; never writes `~/.opencli/xiaoyuzhou.json` to disk). |
 
 ## Installation
 
@@ -46,26 +46,25 @@ opencli youtube transcript "https://www.youtube.com/watch?v=VIDEO_ID" --lang zh 
 
 ## Usage (`xiaoyuzhou-web`)
 
-Once installed, `opencli xiaoyuzhou` commands work **without login** for public episodes/podcasts, and support optional QR login for official AI transcripts and deep pagination:
+Once installed, public `opencli xiaoyuzhou` commands work **without login or browser**, and `transcript` / `whoami` reuse your logged-in `xiaoyuzhoufm.com` browser cookies directly in memory (zero plaintext token files written to disk):
 
 ```bash
 # Public episode metadata, shownotes, audio URL & pay/trial status (no login)
 opencli xiaoyuzhou episode "https://www.xiaoyuzhoufm.com/episode/EPISODE_ID" -f json
 
-# Top-20 hot comments without login (full pagination after login)
+# Top-20 hot comments without login
 opencli xiaoyuzhou comments "https://www.xiaoyuzhoufm.com/episode/EPISODE_ID" --limit 20 -f json
 
 # Stream-download audio (trial/paid safe, no login for free episodes)
 opencli xiaoyuzhou download "https://www.xiaoyuzhoufm.com/episode/EPISODE_ID" --output ./audio
 
-# Latest 15 podcast episodes without login (full pagination after login)
+# Latest 15 podcast episodes without login
 opencli xiaoyuzhou podcast-episodes "https://www.xiaoyuzhoufm.com/podcast/PODCAST_ID" --limit 15 -f json
 
-# Optional: QR login via Web SSO -> syncs ~/.opencli/xiaoyuzhou.json
-opencli xiaoyuzhou login
+# Check live browser login status (sign in at xiaoyuzhoufm.com in your browser; never writes to disk)
 opencli xiaoyuzhou whoami
 
-# Official AI transcript normalized into timestamped cues (after login)
+# Official AI transcript normalized into timestamped cues (uses live browser cookies in memory)
 opencli xiaoyuzhou transcript "https://www.xiaoyuzhoufm.com/episode/EPISODE_ID" --mode raw -f json
 ```
 

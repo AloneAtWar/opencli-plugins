@@ -1,10 +1,7 @@
 import { cli, Strategy } from "@jackwener/opencli/registry";
 import {
-  classifyPayStatus,
   fetchEpisodePageProps,
-  loadCredentialsOptional,
   normalizeEpisodeRecord,
-  requestXiaoyuzhouApi,
   resolveEpisodeId
 } from "./shared.js";
 cli({
@@ -36,17 +33,6 @@ cli({
     const eid = await resolveEpisodeId(String(args.id ?? ""));
     const includeShownotes = args["no-shownotes"] !== true;
     const { episode } = await fetchEpisodePageProps(eid);
-    let effectiveEpisode = episode;
-    const pay = classifyPayStatus(episode);
-    if ((pay.isTrialOnly || pay.isPaidLocked || !pay.audioUrl) && loadCredentialsOptional()) {
-      try {
-        const authed = await requestXiaoyuzhouApi("/v1/episode/get", { query: { eid } });
-        if (authed.data && typeof authed.data === "object") {
-          effectiveEpisode = authed.data;
-        }
-      } catch {
-      }
-    }
-    return normalizeEpisodeRecord(effectiveEpisode, eid, { includeShownotes });
+    return normalizeEpisodeRecord(episode, eid, { includeShownotes });
   }
 });

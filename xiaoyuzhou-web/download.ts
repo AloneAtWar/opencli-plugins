@@ -2,10 +2,10 @@
  * Xiaoyuzhou episode audio downloader (public-first streaming, trial-aware).
  *
  * Overrides built-in `opencli xiaoyuzhou download`:
- * - Works without login for free / public episodes via SSR `media.xyzcdn.net` direct URL
+ * - Works without login or browser for free / public episodes via SSR `media.xyzcdn.net` direct URL
  * - Streams to disk via `.part` temp file with long timeout (default 1800s)
  * - Detects `PARTIAL_ALLOWED` trial clips and paid-locked episodes so callers never
- *   mistake a 3-minute preview for a full episode (falls back to local credentials if present)
+ *   mistake a 3-minute preview for a full episode
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -24,8 +24,6 @@ import {
   classifyPayStatus,
   fetchEpisodePageProps,
   inferAudioExt,
-  loadCredentialsOptional,
-  requestXiaoyuzhouApi,
   resolveEpisodeId,
   sanitizeFilename,
 } from './shared.js';
@@ -129,34 +127,20 @@ cli({
     const allowTrial = args['allow-trial'] === true;
 
     const { episode } = await fetchEpisodePageProps(eid);
-    let effectiveEpisode = episode;
-    let pay = classifyPayStatus(effectiveEpisode);
-
-    // If paid/locked on public SSR and user has local credentials, check purchased access
-    if ((pay.isTrialOnly || pay.isPaidLocked || !pay.audioUrl) && loadCredentialsOptional()) {
-      try {
-        const authed = await requestXiaoyuzhouApi('/v1/episode/get', { query: { eid } });
-        if (authed.data && typeof authed.data === 'object') {
-          effectiveEpisode = authed.data;
-          pay = classifyPayStatus(effectiveEpisode);
-        }
-      } catch {
-        // Fall through to structured error below
-      }
-    }
+    const pay = classifyPayStatus(episode);
 
     if (pay.isPaidLocked) {
       throw new AuthRequiredError(
         'xiaoyuzhoufm.com',
         `Episode ${eid} is paid/locked (${pay.payType}) and has no public audio stream.`,
-        'Purchase the episode and run `opencli xiaoyuzhou login` to authenticate before downloading.',
+        'Paid episodes are not available via public audio streaming.',
       );
     }
     if (pay.isTrialOnly && !allowTrial) {
       throw new AuthRequiredError(
         'xiaoyuzhoufm.com',
         `Episode ${eid} is a paid episode with only a trial preview clip (${pay.trialType}). Refusing to download partial preview as full audio.`,
-        'Run `opencli xiaoyuzhou login` with an account that owns this episode, or pass `--allow-trial` to download the preview clip explicitly.',
+        'Pass `--allow-trial` explicitly if you only want the preview clip.',
       );
     }
     if (!pay.audioUrl) {
@@ -166,9 +150,9 @@ cli({
       );
     }
 
-    const title = String(effectiveEpisode.title || eid).trim();
-    const podcast = String(effectiveEpisode.podcast?.title || '').trim();
-    const ext = inferAudioExt(pay.audioUrl, String(effectiveEpisode.media?.mimeType || ''));
+    const title = String(episode.title || eid).trim();
+    const podcast = String(episode.podcast?.title || '').trim();
+    const ext = inferAudioExt(pay.audioUrl, String(episode.media?.mimeType || ''));
     const filename = `${eid}_${sanitizeFilename(title, 80)}${ext}`;
     const outRoot = path.resolve(String(args.output || './xiaoyuzhou-downloads'));
     const destPath = path.join(outRoot, filename);
