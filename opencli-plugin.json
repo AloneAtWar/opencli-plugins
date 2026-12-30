@@ -1,0 +1,13 @@
+{
+  "name": "opencli-plugins",
+  "version": "1.0.0",
+  "opencli": ">=1.0.0",
+  "description": "Public OpenCLI plugin collection",
+  "plugins": {
+    "youtube-panel": {
+      "path": "youtube-panel",
+      "description": "YouTube transcript extraction via InnerTube get_panel (PAmodern_transcript_view) — bypasses /api/timedtext HTTP 429 and browser/PO-token requirements",
+      "version": "1.0.0"
+    }
+  }
+}

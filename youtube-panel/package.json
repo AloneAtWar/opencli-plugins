@@ -1,0 +1,15 @@
+{
+  "name": "opencli-plugin-youtube-panel",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "YouTube transcript extraction via InnerTube get_panel (PAmodern_transcript_view) — bypasses /api/timedtext HTTP 429 and browser/PO-token requirements",
+  "scripts": {
+    "build": "esbuild transcript.ts --outdir=. --format=esm --platform=node"
+  },
+  "peerDependencies": {
+    "@jackwener/opencli": ">=1.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  }
+}

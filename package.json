@@ -1,0 +1,7 @@
+{
+  "name": "opencli-plugins",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Public OpenCLI plugin collection"
+}
