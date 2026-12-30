@@ -8,6 +8,11 @@
       "path": "youtube-panel",
       "description": "YouTube transcript extraction via InnerTube get_panel (PAmodern_transcript_view) — bypasses /api/timedtext HTTP 429 and browser/PO-token requirements",
       "version": "1.0.0"
+    },
+    "xiaoyuzhou-web": {
+      "path": "xiaoyuzhou-web",
+      "description": "Xiaoyuzhou (小宇宙) public-first SSR & Web-SSO adapter — no-login episode metadata/shownotes/audio download/top-20 comments, plus QR login, official AI transcript, and full pagination",
+      "version": "1.0.0"
     }
   }
 }
