@@ -8,7 +8,7 @@ You can install a **single plugin** from this repository without enabling other 
 
 | Plugin | Commands | Description |
 | --- | --- | --- |
-| `youtube-panel` | `youtube transcript` | Extracts YouTube transcripts directly via InnerTube `get_panel` (`PAmodern_transcript_view`), bypassing `/api/timedtext` HTTP 429 rate limits and browser/PO-token requirements. Drop-in replacement for built-in `opencli youtube transcript`. |
+| `youtube-panel` | `youtube transcript`, `download` | Extracts YouTube transcripts directly via InnerTube `get_panel` (`PAmodern_transcript_view`, browserless, bypassing `/api/timedtext` HTTP 429), and downloads YouTube audio/video via `yt-dlp` using **live browser cookies** (ephemeral `0o600` cookie file auto-cleaned on exit; bypasses Windows Chrome cookie locks and bot checks). |
 | `xiaoyuzhou-web` | `xiaoyuzhou episode`, `download`, `comments`, `transcript`, `podcast`, `podcast-episodes`, `whoami` | Public-first Xiaoyuzhou (小宇宙) adapter via Next.js SSR `__NEXT_DATA__` (no login or browser required for episode metadata, shownotes, audio download, top-20 hot comments, and latest-15 podcast episodes), plus **in-memory browser-cookie** official AI transcripts (reuses your logged-in `xiaoyuzhoufm.com` browser session directly; never writes `~/.opencli/xiaoyuzhou.json` to disk). |
 
 ## Installation
@@ -34,14 +34,20 @@ opencli plugin install github:AloneAtWar/opencli-plugins
 
 ## Usage (`youtube-panel`)
 
-Once installed, `opencli youtube transcript` automatically uses `youtube-panel` (no browser extension required):
+Once installed, `opencli youtube transcript` automatically uses `youtube-panel` (no browser extension required), and `opencli youtube download` reuses your live browser cookies via OpenCLI Browser Bridge:
 
 ```bash
-# Readable grouped blocks (default)
+# Readable grouped blocks (default, no browser required)
 opencli youtube transcript "https://www.youtube.com/watch?v=VIDEO_ID" --lang zh
 
 # Raw timestamped segments in JSON
 opencli youtube transcript "https://www.youtube.com/watch?v=VIDEO_ID" --lang zh --mode raw -f json
+
+# Download audio only for ASR transcription using live browser cookies (auto-cleaned temp jar)
+opencli youtube download "https://www.youtube.com/watch?v=VIDEO_ID" --output ./media --quality audio -f json
+
+# Download video (presets: audio, 480p, 720p, 1080p, best, or any raw yt-dlp -f selector)
+opencli youtube download "https://www.youtube.com/watch?v=VIDEO_ID" --output ./media --quality 720p
 ```
 
 ## Usage (`xiaoyuzhou-web`)
