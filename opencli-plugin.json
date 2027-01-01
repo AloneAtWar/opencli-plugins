@@ -6,8 +6,8 @@
   "plugins": {
     "youtube-panel": {
       "path": "youtube-panel",
-      "description": "YouTube transcript extraction via InnerTube get_panel (PAmodern_transcript_view) — bypasses /api/timedtext HTTP 429 and browser/PO-token requirements",
-      "version": "1.0.0"
+      "description": "YouTube transcript extraction via InnerTube get_panel (browserless) + YouTube video/audio download via yt-dlp using live browser cookies",
+      "version": "1.1.0"
     },
     "xiaoyuzhou-web": {
       "path": "xiaoyuzhou-web",
